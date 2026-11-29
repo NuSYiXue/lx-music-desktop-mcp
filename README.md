@@ -1,13 +1,16 @@
 # lx-music-desktop-mcp
 
-[LX Music Desktop](https://github.com/lyswhut/lx-music-desktop) 的 MCP server。
+[NuSYiXue/lx-music-desktop](https://github.com/NuSYiXue/lx-music-desktop) 的 MCP server。
+该播放器是 [lyswhut/lx-music-desktop](https://github.com/lyswhut/lx-music-desktop) 的修改版，在上游基础上扩展了 Open API。
+
+> [!IMPORTANT]
+> **必须搭配修改版播放器使用。** 上游原版只开放基础控制接口（状态、歌词、播放/暂停/切歌/音量/收藏），
+> 本 server 的搜索、歌单管理、播放队列、批量入库都依赖修改版扩展的接口，
+> 接上游原版会直接返回 `HTTP 401 Forbidden`。
 
 编译成一个**单文件可执行程序**，无运行时依赖（不需要 Node、Python 或任何运行库），
 任何支持 MCP 的 agent（Reasonix / Claude Desktop / Cursor / Cline 等）都能直接接进来，
 用自然语言搜索歌曲、整理歌单、控制播放。
-
-它替代了原先的 skill 方案（`SKILL.md` + `batch_add.js`），
-并把 `batch_add.js` 的批量能力原样内迁成服务端逻辑。
 
 ---
 
@@ -46,7 +49,7 @@ command = '${USERPROFILE}\.lx-music-desktop-mcp\lx-music-mcp.exe'
 
 ### 3. 前置条件
 
-- LX Music Desktop 正在运行
+- 配套的修改版播放器正在运行（[NuSYiXue/lx-music-desktop](https://github.com/NuSYiXue/lx-music-desktop/releases)）
 - 在 LX Music 设置里开启 **Open API 服务**（默认端口 23330；改过端口就用环境变量
   `LX_OPEN_API` 指定完整地址）
 
@@ -64,7 +67,7 @@ command = '${USERPROFILE}\.lx-music-desktop-mcp\lx-music-mcp.exe'
 | `lx_playlists` | 歌单的列出 / 新建 / 删除 |
 | `lx_playlist_songs` | 歌单内歌曲的查看 / 追加 / 移除 / 覆盖 |
 | `lx_play` | 播放歌单里的指定歌曲 |
-| `lx_batch_add` | 批量找歌并入库（原 `batch_add.js` 的能力） |
+| `lx_batch_add` | 批量按歌名找歌并入库（自动过滤非原唱版本） |
 
 ---
 
@@ -99,7 +102,7 @@ LX 的 Open API 服务端是单线程的，超过约 5 个并发连接会偶发 
 
 ### 高阶批量工具
 
-`lx_batch_add` 把原 `batch_add.js` 的流程搬到服务端：
+`lx_batch_add` 把整个流程放进服务端一次完成：
 
 ```
 解析输入（歌名 / 歌手 - 歌名 / 歌手 歌名）
@@ -177,11 +180,15 @@ node test/full.js      # 全面功能测试（9 个工具每条分支 + 错误�
 
 ## 与 lx-music-desktop 的关系
 
-本仓库**只依赖 LX 的 Open API**，不改 LX 一行代码。
+本仓库**只通过 HTTP 调用 LX 的 Open API**，不改 LX 一行代码——但依赖的是
+[NuSYiXue/lx-music-desktop](https://github.com/NuSYiXue/lx-music-desktop)
+（上游 `lyswhut/lx-music-desktop` 的修改版）**扩展后的** Open API。
+上游原版的接口只有 `status` / `lyric` / 播放控制那十来个，搜索与歌单管理都没有；
+修改版补上了 `/search`、`/playlists`、`/playlist/*`、`/player/*`，本 server 才能工作。
 
 两者的发布是**独立**的：
 
-- 绿色版（`lx-music-desktop-v<版本>-win_x64-green.zip`）只含播放器本身，**不含 `mcp/`**；
+- 绿色版（`lx-music-desktop-v<版本>-win_x64-green.7z`）只含播放器本身，**不含 `mcp/`**；
 - MCP server 走 `lx-music-mcp-v<版本>.zip`，解压后把 `lx-music-mcp.exe` 装到
   `%UserProfile%\.lx-music-desktop-mcp\`，所有 host 指向那一份。
 
